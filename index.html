@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Monopoly – Thème Espace (iPad PWA)</title>
+<meta name="theme-color" content="#0f1220" />
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Monopoly Space">
+<style>
+  :root{ --bg:#0b0f1f; --panel:#131a33; --panel2:#0f1430; --text:#e8eaf6; --muted:#b9c0d9;
+         --tile:#141a35; --tile2:#0c1026; --border:#2b3562; }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Noto Sans',sans-serif;
+        background:linear-gradient(160deg,#0b0f1f,#0b0f1f 30%,#0a0d1d);
+        color:var(--text);}
+  header{ padding:16px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+           background:linear-gradient(180deg,rgba(255,255,255,0.06),transparent); border-bottom:1px solid #232a48; position:sticky; top:0; z-index:10 }
+  header h1{ font-size:18px; margin:0 } .badge, .pill{ font-size:12px; padding:4px 8px; border:1px solid #33406d; border-radius:20px; color:#b7c2ee }
+  .container{ display:grid; grid-template-columns: minmax(280px,1.25fr) minmax(280px,0.75fr); gap:16px; padding:16px; max-width:1400px; margin:0 auto }
+  @media(max-width:1100px){ .container{ grid-template-columns:1fr } }
+  .board-wrap{ background:var(--panel2); padding:12px; border:1px solid #232a48; border-radius:12px }
+  .controls{ background:var(--panel); padding:12px; border:1px solid #232a48; border-radius:12px; display:grid; gap:10px }
+  .controls .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+  input{ background:#0b0f1f; color:var(--text); border:1px solid #2a3154; border-radius:8px; padding:8px 10px }
+  button{ background:linear-gradient(180deg,#2a5df3,#274fe0); color:white; border:none; border-radius:10px; padding:10px 14px; font-weight:600; cursor:pointer; transition:transform .06s ease; }
+  button:hover{ transform:translateY(-1px) } button:disabled{ opacity:.5; cursor:not-allowed }
+  .btn-secondary{ background:#202848; border:1px solid #2c3560 } .btn-pay{ background:linear-gradient(180deg,#1e9a62,#13854f) } .btn-danger{ background:linear-gradient(180deg,#de524c,#c83f39) }
+  .grid{ --size: 11; display:grid; gap:6px; grid-template-columns: repeat(var(--size), 1fr); grid-auto-rows: 64px; background:linear-gradient(180deg,#0c1124,#0a0e1d); padding:6px; border-radius:12px; border:1px solid #232a48 }
+  .tile{ background:linear-gradient(180deg,var(--tile),var(--tile2)); border:1px solid var(--border); border-radius:10px; padding:6px; position:relative; display:flex; flex-direction:column; gap:6px; overflow:hidden }
+  .tile .name{ font-size:10px; color:#c6ccef; line-height:1.1; min-height:20px }
+  .band{ height:10px; border-radius:6px }
+  .band.marron{ background:#6d4c41 } .band.lightblue{ background:#64b5f6 } .band.pink{ background:#f48fb1 } .band.orange{ background:#ffb74d }
+  .band.red{ background:#ef5350 } .band.yellow{ background:#ffd54f } .band.green{ background:#66bb6a } .band.darkblue{ background:#3f51b5 }
+  .band.station{ background:repeating-linear-gradient(45deg,#cbd5ff 0 6px,#8ea1ff 6px 12px) } .band.utility{ background:linear-gradient(90deg,#aab7ff,#c9deff) }
+  .badge-mini{ position:absolute; right:6px; top:6px; font-size:10px; padding:2px 6px; border:1px solid #39436f; border-radius:10px; color:#b8c2f0 }
+  .owner-dot{ position:absolute; left:6px; top:6px; width:10px; height:10px; border-radius:50% }
+  .mort{ position:absolute; inset:auto 6px 6px auto; background:#8a1b1b; color:#fff; font-size:10px; padding:2px 6px; border-radius:6px; border:1px solid #5a1010 }
+  .tokens{ display:flex; gap:4px; position:absolute; bottom:6px; left:6px; flex-wrap:wrap }
+  .token{ width:12px; height:12px; border-radius:50%; border:2px solid rgba(255,255,255,.25) }
+  .house-bar{ position:absolute; bottom:4px; right:4px; display:flex; gap:3px; align-items:center }
+  .house{ width:10px; height:10px; background:#5ad27a; border:1px solid #2c7a45; border-radius:2px }
+  .hotel{ width:12px; height:12px; background:#ff6b6b; border:1px solid #8f2a2a; border-radius:3px }
+  .sidebar{ display:grid; gap:12px }
+  .panel{ background:var(--panel); border:1px solid #232a48; border-radius:12px; padding:12px }
+  .players{ display:grid; gap:8px }
+  .player-card{ display:grid; grid-template-columns: auto 1fr auto; gap:8px; align-items:center; border:1px solid #29325a; border-radius:10px; padding:8px }
+  .dot{ width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.2) }
+  .pname{ font-weight:700 } .money{ font-variant-numeric:tabular-nums } .turn{ border-color:#5f72ff } .dead{ opacity:.5; filter:grayscale(50%) }
+  .log{ height:220px; overflow:auto; background:#0b0f1f; border:1px solid #222a4b; border-radius:8px; padding:8px; font-size:13px } .log p{ margin:.4em 0 }
+  .manager{ display:grid; gap:8px; max-height:300px; overflow:auto }
+  .prop-row{ display:grid; grid-template-columns: 18px 1fr auto auto auto; gap:8px; align-items:center; border:1px solid #2b3562; border-radius:8px; padding:6px }
+  .pill-btn{ padding:6px 8px; border-radius:999px; border:1px solid #33406d; background:#1a2244; color:#d7ddff; cursor:pointer }
+  .pill-btn:disabled{ opacity:.5; cursor:not-allowed }
+  .small{ font-size:12px; color:#b9c0d9 }
+  .hud{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+  .dice{ display:inline-block; min-width:36px; text-align:center; background:#0e1430; padding:6px 8px; border-radius:8px; border:1px solid #2b3562; font-weight:700 }
+  
+body{ background: radial-gradient(ellipse at 20% 10%, rgba(120,140,255,.12), transparent 40%), radial-gradient(ellipse at 80% 0%, rgba(255,200,120,.08), transparent 38%), linear-gradient(160deg,#070a16,#0b0f1f 50%,#070a16); }
+.tile{ background:linear-gradient(180deg,#0e1330,#0b1028); }
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Monopoly – Thème Espace (iPad PWA) <span class="badge">Installable</span></h1>
+  <span class="pill">Plateau 40 cases</span>
+  <span class="pill">Maisons & Hôtel</span>
+  <span class="pill">Jackpot Parc Gratuit</span>
+  <span class="pill">Autosave</span>
+</header>
+
+<div class="container">
+  <div class="board-wrap">
+    <div id="board" class="grid"></div>
+  </div>
+
+  <div class="sidebar">
+    <div class="controls panel">
+      <div class="row">
+        <label>Joueur humain :</label>
+        <input id="humanName" value="Balou" />
+        <label>Bot 1 :</label>
+        <input id="bot1Name" value="Zoé" />
+        <label>Bot 2 :</label>
+        <input id="bot2Name" value="Max" />
+      </div>
+      <div class="row">
+        <button id="startBtn">🚀 Lancer</button>
+        <button id="resumeBtn" class="btn-secondary" style="display:none">↩️ Reprendre</button>
+        <button id="newBtn" class="btn-danger">🔁 Nouvelle partie</button>
+      </div>
+      <div class="row hud">
+        <button id="rollBtn" disabled>🎲 Lancer</button>
+        <button id="buyBtn" class="btn-pay" disabled>🛒 Acheter</button>
+        <button id="passBtn" class="btn-secondary" disabled>Passer</button>
+        <button id="endBtn" class="btn-secondary" disabled>Fin de tour</button>
+        <button id="buildBtn" class="btn-pay" disabled>🏗️ Construire</button>
+        <button id="sellBtn" class="btn-secondary" disabled>💸 Vendre</button>
+        <button id="useJailBtn" class="btn-secondary" disabled>🎟️ Carte Prison</button>
+        <button id="payJailBtn" class="btn-pay" disabled>Payer 50€ (prison)</button>
+        <span>🎰 Jackpot : <strong id="jackpot">0€</strong></span>
+        <span>Dernier jet : <span id="lastDice" class="dice">—</span></span>
+      </div>
+      <details>
+        <summary>Règles</summary>
+        <div class="small">
+          <ul>
+            <li>Plateau classique 40 cases. Gares : 25/50/100/200 ; Compagnies : 4×/10× les dés.</li>
+            <li><strong>Doubles</strong> = rejouer ; <strong>3 doubles d’affilée</strong> = prison immédiate (pas de déplacement).</li>
+            <li><strong>Parc Gratuit</strong> : encaisse le jackpot (taxes, amendes, réparations, frais de prison).</li>
+            <li><strong>Hypothèques</strong> : 50% du prix ; lever l’hypothèque = 50% + 10%. Pas de loyer sur un bien hypothéqué. Pas de construction si une case du groupe est hypothéquée.</li>
+            <li><strong>Maisons/Hôtel</strong> : construction uniforme ; hôtel après 4 maisons. Vente à 50%.</li>
+            <li><strong>Autosave</strong> : la partie se sauvegarde automatiquement (local, iPad). « Nouvelle partie » efface la sauvegarde.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+
+    <div class="players panel">
+      <div id="players"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <strong>Gestion des propriétés</strong>
+        <span class="small">construction uniforme + hypothèques</span>
+      </div>
+      <div id="manager" class="manager"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <strong>Journal</strong>
+        <span class="small">défilement auto</span>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const T = { GO:"GO", PROP:"PROP", STATION:"STATION", UTILITY:"UTILITY", TAX:"TAX", LUX:"LUX", JAIL:"JAIL", FREE:"FREE", GOTOJAIL:"GOTOJAIL", CHANCE:"CHANCE", CC:"CC" };
+const GROUPS = { marron:{color:"marron", houseCost:50}, lightblue:{color:"lightblue", houseCost:50}, pink:{color:"pink", houseCost:100},
+  orange:{color:"orange", houseCost:100}, red:{color:"red", houseCost:150}, yellow:{color:"yellow", houseCost:150},
+  green:{color:"green", houseCost:200}, darkblue:{color:"darkblue", houseCost:200} };
+function r(base,h1,h2,h3,h4,hot){ return {base,r1:h1,r2:h2,r3:h3,r4:h4,rh:hot}; }
+
+
+const BOARD = [
+  {type:T.GO, name:"Rampe de Lancement (Départ)"},
+  {type:T.PROP, group:"marron", name:"Ceinture d’Astéroïdes A", price:60,  rents:r(2,10,30,90,160,250)},
+  {type:T.CC, name:"Caisse de Bord"},
+  {type:T.PROP, group:"marron", name:"Ceinture d’Astéroïdes B", price:60,  rents:r(4,20,60,180,320,450)},
+  {type:T.TAX, name:"Taxe Orbitale", amount:200},
+  {type:T.STATION, name:"Port Spatial Alpha", price:200},
+  {type:T.PROP, group:"lightblue", name:"Orbites Basses A", price:100, rents:r(6,30,90,270,400,550)},
+  {type:T.CHANCE, name:"Événement Cosmique"},
+  {type:T.PROP, group:"lightblue", name:"Orbites Basses B", price:100, rents:r(6,30,90,270,400,550)},
+  {type:T.PROP, group:"lightblue", name:"Orbites Basses C", price:120, rents:r(8,40,100,300,450,600)},
+  {type:T.JAIL, name:"Brig Orbitale (visite)"},
+  {type:T.PROP, group:"pink", name:"Nébuleuse Rose A", price:140, rents:r(10,50,150,450,625,750)},
+  {type:T.UTILITY, name:"Réacteur à Fusion", price:150},
+  {type:T.PROP, group:"pink", name:"Nébuleuse Rose B", price:140, rents:r(10,50,150,450,625,750)},
+  {type:T.PROP, group:"pink", name:"Nébuleuse Rose C", price:160, rents:r(12,60,180,500,700,900)},
+  {type:T.STATION, name:"Port Spatial Beta", price:200},
+  {type:T.PROP, group:"orange", name:"Exoplanète A", price:180, rents:r(14,70,200,550,750,950)},
+  {type:T.CC, name:"Caisse de Bord"},
+  {type:T.PROP, group:"orange", name:"Exoplanète B", price:180, rents:r(14,70,200,550,750,950)},
+  {type:T.PROP, group:"orange", name:"Exoplanète C", price:200, rents:r(16,80,220,600,800,1000)},
+  {type:T.FREE, name:"Station Libre (Parc)"},
+  {type:T.PROP, group:"red", name:"Amas Rouge A", price:220, rents:r(18,90,250,700,875,1050)},
+  {type:T.CHANCE, name:"Événement Cosmique"},
+  {type:T.PROP, group:"red", name:"Amas Rouge B", price:220, rents:r(18,90,250,700,875,1050)},
+  {type:T.PROP, group:"red", name:"Amas Rouge C", price:240, rents:r(20,100,300,750,925,1100)},
+  {type:T.STATION, name:"Port Spatial Gamma", price:200},
+  {type:T.PROP, group:"yellow", name:"Supernova A", price:260, rents:r(22,110,330,800,975,1150)},
+  {type:T.PROP, group:"yellow", name:"Supernova B", price:260, rents:r(22,110,330,800,975,1150)},
+  {type:T.UTILITY, name:"Station Hydroponique", price:150},
+  {type:T.PROP, group:"yellow", name:"Supernova C", price:280, rents:r(24,120,360,850,1025,1200)},
+  {type:T.GOTOJAIL, name:"Trou Noir (Prison)"},
+  {type:T.PROP, group:"green", name:"Galaxie Verte A", price:300, rents:r(26,130,390,900,1100,1275)},
+  {type:T.PROP, group:"green", name:"Galaxie Verte B", price:300, rents:r(26,130,390,900,1100,1275)},
+  {type:T.CC, name:"Caisse de Bord"},
+  {type:T.PROP, group:"green", name:"Galaxie Verte C", price:320, rents:r(28,150,450,1000,1200,1400)},
+  {type:T.STATION, name:"Port Spatial Delta", price:200},
+  {type:T.CHANCE, name:"Événement Cosmique"},
+  {type:T.PROP, group:"darkblue", name:"Quasar A", price:350, rents:r(35,175,500,1100,1300,1500)},
+  {type:T.LUX, name:"Taxe de Luxe Stellaire", amount:100},
+  {type:T.PROP, group:"darkblue", name:"Quasar B", price:400, rents:r(50,200,600,1400,1700,2000)}
+];
+
+
+const COORDS = (()=>{ const coords=[]; const n=11;
+  for(let c=n;c>=1;c--) coords.push([n,c]);
+  for(let r=n-1;r>=1;r--) coords.push([r,1]);
+  for(let c=2;c<=n;c++) coords.push([1,c]);
+  for(let r=2;r<=n-1;r++) coords.push([r,n]);
+  return coords.slice(0,40);
+})();
+
+let CHANCE = [
+  {type:"MOVE_TO", index:0, text:"Avancez à Départ (200€)"}, {type:"MOVE_TO", index:24, text:"Rendez-vous à Gare 3"},
+  {type:"NEAREST_STATION", text:"Allez à la gare la plus proche et payez 2× le loyer"},
+  {type:"NEAREST_UTILITY", text:"Allez à la compagnie la plus proche. Si possédée, payez 10× les dés."},
+  {type:"PAY", amount:15, text:"Amende de voirie : 15€"}, {type:"RECEIVE", amount:150, text:"Banque vous verse 150€"},
+  {type:"REPAIRS", perHouse:25, perHotel:100, text:"Réparations : 25€/maison, 100€/hôtel"},
+  {type:"GOTOJAIL", text:"Allez en prison. Ne passez pas par Départ."},
+  {type:"GOJF", text:"Carte 'Sortie de Prison' – Chance"}
+];
+let CC = [
+  {type:"RECEIVE", amount:200, text:"Erreur de la banque : +200€"}, {type:"PAY", amount:50, text:"Frais médicaux : 50€"},
+  {type:"RECEIVE", amount:100, text:"Assurance-vie : +100€"}, {type:"GOTOJAIL", text:"Allez en prison."},
+  {type:"RECEIVE", amount:20, text:"Intérêts : +20€"}, {type:"PAY", amount:100, text:"Impôt : payez 100€"},
+  {type:"REPAIRS", perHouse:25, perHotel:100, text:"Réparations : 25€/maison, 100€/hôtel"},
+  {type:"GOJF", text:"Carte 'Sortie de Prison' – C.C."}
+];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+let players=[]; let current=0; let lastDice=[0,0]; let gameStarted=false;
+let JACKPOT = 0; let turnDoubles = 0;
+const SAVE_KEY = 'monopoly_space_save_v1';
+
+const COLORS = ["#5aa2ff","#2ec27e","#ffb347","#b183ff"];
+const boardEl = document.getElementById('board'); const playersEl = document.getElementById('players');
+const logEl = document.getElementById('log'); const lastDiceEl = document.getElementById('lastDice'); const managerEl = document.getElementById('manager');
+const jackpotEl = document.getElementById('jackpot');
+
+const startBtn = document.getElementById('startBtn'); const resumeBtn=document.getElementById('resumeBtn'); const newBtn=document.getElementById('newBtn');
+const rollBtn = document.getElementById('rollBtn'); const buyBtn = document.getElementById('buyBtn'); const passBtn = document.getElementById('passBtn'); const endBtn = document.getElementById('endBtn');
+const buildBtn = document.getElementById('buildBtn'); const sellBtn = document.getElementById('sellBtn'); const useJailBtn=document.getElementById('useJailBtn'); const payJailBtn=document.getElementById('payJailBtn');
+
+const humanNameInput = document.getElementById('humanName'); const bot1NameInput = document.getElementById('bot1Name'); const bot2NameInput = document.getElementById('bot2Name');
+
+function log(msg){ const p=document.createElement('p'); p.innerHTML=msg; logEl.appendChild(p); logEl.scrollTop=logEl.scrollHeight; }
+function updJackpot(){ jackpotEl.textContent = JACKPOT + "€"; }
+
+function renderBoard(){
+  boardEl.innerHTML = ""; boardEl.style.setProperty('--size','11');
+  for(let i=0;i<COORDS.length;i++){
+    const [r,c] = COORDS[i]; const t = BOARD[i]; const d = document.createElement('div'); d.className='tile'; d.style.gridRow=r; d.style.gridColumn=c;
+    if(t.type===T.PROP){ const band=document.createElement('div'); band.className='band '+GROUPS[t.group].color; d.appendChild(band); }
+    if(t.type===T.STATION){ const band=document.createElement('div'); band.className='band station'; d.appendChild(band); }
+    if(t.type===T.UTILITY){ const band=document.createElement('div'); band.className='band utility'; d.appendChild(band); }
+    const name=document.createElement('div'); name.className='name'; name.textContent=t.name; d.appendChild(name);
+    if('owner' in t && t.owner!=null){ const dot=document.createElement('div'); dot.className='owner-dot'; dot.style.background=players[t.owner]?.color||'#ccc'; d.appendChild(dot); }
+    const mini=document.createElement('div'); mini.className='badge-mini'; mini.textContent=t.type + (t.mortgaged?' • HYP':'');
+    d.appendChild(mini);
+    if(t.mortgaged){ const m=document.createElement('div'); m.className='mort'; m.textContent='HYP'; d.appendChild(m); }
+    if(t.type===T.PROP){ const hb=document.createElement('div'); hb.className='house-bar'; if(t.hotel){ const h=document.createElement('div'); h.className='hotel'; hb.appendChild(h); } else { for(let k=0;k<(t.houses||0);k++){ const h=document.createElement('div'); h.className='house'; hb.appendChild(h); } } d.appendChild(hb); }
+    const tok=document.createElement('div'); tok.className='tokens'; players.forEach((pl)=>{ if(pl.alive && pl.pos===i){ const q=document.createElement('div'); q.className='token'; q.style.background=pl.color; tok.appendChild(q); } }); d.appendChild(tok);
+    boardEl.appendChild(d);
+  }
+}
+
+function renderPlayers(){
+  playersEl.innerHTML=""; players.forEach((p,idx)=>{ const card=document.createElement('div'); card.className='player-card'+(idx===current?' turn':'')+(!p.alive?' dead':'');
+    const dot=document.createElement('div'); dot.className='dot'; dot.style.background=p.color;
+    const name=document.createElement('div'); name.className='pname'; name.textContent=p.name + (p.isBot?' 🤖':' 🧑');
+    const money=document.createElement('div'); money.className='money'; money.textContent=p.money+'€';
+    card.appendChild(dot); card.appendChild(name); card.appendChild(money); playersEl.appendChild(card); });
+}
+
+function updateButtons(){
+  if(!gameStarted){ rollBtn.disabled=true; buyBtn.disabled=true; passBtn.disabled=true; endBtn.disabled=true; buildBtn.disabled=true; sellBtn.disabled=true; useJailBtn.disabled=true; payJailBtn.disabled=true; return; }
+  const p = players[current];
+  const t = BOARD[p.pos];
+  const canBuy = gameStarted && p.alive && !p.isResolving && isBuyable(t) && (t.owner==null);
+  buyBtn.disabled = !canBuy || p.isBot;
+  passBtn.disabled = !canBuy || p.isBot;
+  rollBtn.disabled = !gameStarted || p.isResolving || p.isBot || p.inJailWaiting;
+  endBtn.disabled = !gameStarted || p.isResolving || p.isBot || canBuy;
+  payJailBtn.disabled = !gameStarted || !p.inJailWaiting || p.isBot || p.money<50;
+  useJailBtn.disabled = !gameStarted || !p.inJailWaiting || p.isBot || !p.cards.GOJF;
+}
+
+function isBuyable(t){ return t && (t.type===T.PROP || t.type===T.STATION || t.type===T.UTILITY); }
+function groupTiles(g){ return BOARD.map((x,i)=>({...x,index:i})).filter(x=>x.type===T.PROP && x.group===g); }
+
+function stationRent(ownerId){ const owned=BOARD.filter(x=>x.type===T.STATION && x.owner===ownerId && !x.mortgaged).length; return owned===1?25:owned===2?50:owned===3?100:owned===4?200:0; }
+function utilityRent(ownerId, diceTotal){ const owned=BOARD.filter(x=>x.type===T.UTILITY && x.owner===ownerId && !x.mortgaged).length; return owned>=2?10*diceTotal:owned===1?4*diceTotal:0; }
+
+function calcPropRent(tile){
+  if(tile.mortgaged) return 0;
+  const R = tile.rents;
+  if(tile.hotel) return R.rh;
+  const h = tile.houses||0;
+  if(h===0){
+    const set = groupTiles(tile.group);
+    const fullOwned = set.every(s=>s.owner===tile.owner);
+    const noneMort = set.every(s=>!s.mortgaged);
+    return (fullOwned && noneMort) ? R.base*2 : R.base;
+  }
+  return h===1?R.r1:h===2?R.r2:h===3?R.r3:h===4?R.r4:R.base;
+}
+
+function calcRent(tile, ownerId, diceTotal){
+  if(tile.type===T.PROP) return calcPropRent(tile);
+  if(tile.type===T.STATION) return tile.mortgaged?0:stationRent(ownerId);
+  if(tile.type===T.UTILITY) return tile.mortgaged?0:utilityRent(ownerId, diceTotal);
+  return 0;
+}
+
+function pay(fromId, toId, amount, reason, toPot=false){
+  if(fromId!=null){
+    const from = players[fromId]; if(!from.alive) return;
+    from.money -= amount;
+  }
+  if(toId!=null) players[toId].money += amount; else if(toPot) JACKPOT += amount;
+  if(reason) log(`${fromId!=null?`<strong>${players[fromId].name}</strong> `:''}paie ${amount}€ ${toId!=null?`à <strong>${players[toId].name}</strong>`:''} (${reason}).`);
+  updJackpot(); if(fromId!=null) checkBankrupt(fromId); saveGame();
+}
+
+function receive(toId, amount, reason){
+  const to = players[toId]; if(!to.alive) return;
+  to.money += amount; if(reason) log(`<strong>${to.name}</strong> reçoit ${amount}€ (${reason}).`);
+  saveGame();
+}
+
+function transferAllToBank(playerId){
+  BOARD.forEach(t=>{ if('owner' in t && t.owner===playerId){ t.owner=null; t.houses=0; t.hotel=false; t.mortgaged=false; } });
+}
+
+function checkBankrupt(id){
+  const p = players[id];
+  if(p.money<0){
+    log(`<span style="color:#ff8484"><strong>${p.name}</strong> est en banqueroute ! Biens retournent à la banque.</span>`);
+    p.alive=false; transferAllToBank(id);
+    if(current===id) players[id].isResolving=false;
+    const aliveCount=players.filter(x=>x.alive).length;
+    if(aliveCount===1){ const w=players.find(x=>x.alive); log(`<h3 style="margin:.5em 0;color:#9cf2b4">🏆 ${w.name} gagne la partie !</h3>`); disableAll(); }
+    saveGame();
+  }
+}
+
+function disableAll(){ [rollBtn,buyBtn,passBtn,endBtn,buildBtn,sellBtn,useJailBtn,payJailBtn,startBtn,resumeBtn,newBtn].forEach(b=>b.disabled=true); }
+
+function startGame(){
+  BOARD.forEach(t=>{ t.owner=null; t.houses=0; t.hotel=false; t.mortgaged=false; });
+  CHANCE = shuffle([...CHANCE]); CC = shuffle([...CC]);
+  players = [
+    {name:humanNameInput.value.trim()||"Balou", color:COLORS[0], money:1500, pos:0, isBot:false, alive:true, inJailWaiting:false, cards:{GOJF:false}},
+    {name:bot1NameInput.value.trim()||"Zoé", color:COLORS[1], money:1500, pos:0, isBot:true,  alive:true, inJailWaiting:false, cards:{GOJF:false}},
+    {name:bot2NameInput.value.trim()||"Max", color:COLORS[2], money:1500, pos:0, isBot:true,  alive:true, inJailWaiting:false, cards:{GOJF:false}}
+  ];
+  current=0; lastDice=[0,0]; gameStarted=true; JACKPOT=0; turnDoubles=0;
+  logEl.innerHTML=""; log("🎬 La partie commence. Ordre : "+players.map(p=>p.name+(p.isBot?" 🤖":" 🧑")).join(" → "));
+  renderAll(); updJackpot(); updateButtons(); saveGame(); maybeBotTurn();
+}
+
+function renderAll(){ renderBoard(); renderPlayers(); renderManager(); updJackpot(); updateButtons(); }
+
+function roll(){
+  const p = players[current]; if(!p.alive) return endTurn(); if(p.inJailWaiting) return;
+  p.isResolving=true; updateButtons();
+  const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  lastDice=[d1,d2]; lastDiceEl.textContent = `${d1} + ${d2} = ${d1+d2}`; log(`🎲 <strong>${p.name}</strong> lance : ${d1} + ${d2} = <strong>${d1+d2}</strong>`);
+  if(d1===d2){ turnDoubles++; if(turnDoubles===3){ log("⚠️ Trois doubles d’affilée → prison immédiate !"); goToJail(p); p.isResolving=false; updateButtons(); saveGame(); return endTurn(true); } }
+  moveBy(p, d1+d2, true); resolveTile(p, d1===d2);
+}
+
+function moveBy(p, steps, payGo){ const old=p.pos; p.pos=(p.pos+steps)%BOARD.length; if(payGo && p.pos<old){ p.money+=200; log(`💸 <strong>${p.name}</strong> passe par Départ : +200€`); } renderAll(); saveGame(); }
+function moveTo(p, index, payGo){ const old=p.pos; p.pos=index; if(payGo && p.pos<old){ p.money+=200; log(`💸 <strong>${p.name}</strong> passe par Départ : +200€`); } renderAll(); saveGame(); }
+
+function resolveTile(p, isDouble){ const t=BOARD[p.pos]; if(!t){ p.isResolving=false; updateButtons(); return; }
+  switch(t.type){
+    case T.GO: log(`🟩 ${p.name} est sur Départ.`); break;
+    case T.TAX: pay(current,null,t.amount,"Impôt",true); break;
+    case T.LUX: pay(current,null,t.amount,"Taxe de luxe",true); break;
+    case T.JAIL: log(`⛓️ ${p.name} visite la prison.`); break;
+    case T.FREE: log(`🌳 ${p.name} encaisse le jackpot : <strong>${JACKPOT}€</strong> !`); receive(current, JACKPOT, "Parc Gratuit"); JACKPOT=0; updJackpot(); break;
+    case T.GOTOJAIL: log(`🚔 ${p.name} va directement en prison !`); goToJail(p); isDouble=false; break;
+    case T.CHANCE: drawCard("CHANCE"); break;
+    case T.CC: drawCard("CC"); break;
+    default:
+      if(isBuyable(t)){
+        if(t.owner==null){ if(p.isBot) setTimeout(()=>botBuyDecision(p,t,isDouble),280); else { log(`🛒 ${p.name} peut acheter <strong>${t.name}</strong> pour ${t.price}€.`); p.isResolving=false; updateButtons(); saveGame(); return; } }
+        else if(t.owner!==current){ const rent=calcRent(t, t.owner, lastDice[0]+lastDice[1]); if(rent>0) log(`🏠 ${p.name} paie un loyer de ${rent}€ à <strong>${players[t.owner].name}</strong> (${t.name}).`); pay(current, t.owner, rent, "Loyer"); }
+        else { log(`🏠 ${p.name} est chez lui/elle (${t.name}).`); }
+      }
+  }
+  p.isResolving=false; updateButtons(); saveGame();
+  if(p.isBot) setTimeout(()=>afterResolve(isDouble),350);
+}
+
+function goToJail(p){ p.pos = 10; p.inJailWaiting = true; turnDoubles=0; renderAll(); saveGame(); }
+
+function nearestIndexOf(types){ const p=players[current]; for(let i=1;i<=BOARD.length;i++){ const idx=(p.pos+i)%BOARD.length; if(types.includes(BOARD[idx].type)) return idx; } return p.pos; }
+
+function countBuildings(playerId){ let houses=0, hotels=0; BOARD.forEach(t=>{ if(t.type===T.PROP && t.owner===playerId){ if(t.hotel) hotels+=1; else houses+=(t.houses||0); } }); return {houses,hotels}; }
+
+function drawCard(kind){ const deck=(kind==="CHANCE")?CHANCE:CC; if(deck.length===0){ log(`🔁 On remélange les cartes ${kind}.`); if(kind==="CHANCE") CHANCE = shuffle(CHANCE); else CC = shuffle(CC); } const card=deck.shift(); log(`📜 Carte ${kind} : ${card.text}`); handleCard(card); saveGame(); }
+
+function handleCard(card){ const p=players[current];
+  switch(card.type){
+    case "MOVE_TO": moveTo(p, card.index, true); if([T.CHANCE,T.CC,T.GOTOJAIL].includes(BOARD[p.pos].type)){} else resolveTile(p,false); break;
+    case "NEAREST_STATION": { const idx=nearestIndexOf([T.STATION]); moveTo(p, idx, true); const t=BOARD[idx]; if(t.owner!=null && t.owner!==current && !t.mortgaged){ const due=stationRent(t.owner)*2; log(`🚉 2× loyer de gare : ${due}€.`); pay(current, t.owner, due, "Carte Chance (gare)"); } break; }
+    case "NEAREST_UTILITY": { const idx=nearestIndexOf([T.UTILITY]); moveTo(p, idx, true); const t=BOARD[idx]; if(t.owner!=null && t.owner!==current && !t.mortgaged){ const due=10*(lastDice[0]+lastDice[1]); log(`⚙️ 10× les dés : ${due}€.`); pay(current, t.owner, due, "Carte Chance (compagnie)"); } break; }
+    case "PAY": pay(current,null,card.amount,"Carte",true); break;
+    case "RECEIVE": receive(current, card.amount, "Carte"); break;
+    case "REPAIRS": { const {houses,hotels}=countBuildings(current); const cost=houses*card.perHouse + hotels*card.perHotel; if(cost>0){ log(`🛠️ Réparations : ${houses}×${card.perHouse} + ${hotels}×${card.perHotel} = ${cost}€`); pay(current,null,cost,"Réparations",true); } else log("🛠️ Aucune réparation."); break; }
+    case "GOTOJAIL": goToJail(players[current]); break;
+    case "GOJF": players[current].cards.GOJF=true; log(`🎟️ ${players[current].name} garde une carte 'Sortie de Prison'.`); break;
+  }
+}
+
+function afterResolve(isDouble){ const p=players[current]; if(p.inJailWaiting) return endTurn(true); if(isDouble){ log("⏩ Double ! Vous rejouez."); updateButtons(); if(p.isBot) setTimeout(roll, 350); } else { endTurn(); } }
+
+function endTurn(skipJailCheck=false){
+  turnDoubles = 0;
+  do{ current=(current+1)%players.length; } while(!players[current].alive);
+  const p=players[current];
+  if(!skipJailCheck && p.inJailWaiting){
+    if(p.isBot){
+      if(p.cards.GOJF){ p.cards.GOJF=false; p.inJailWaiting=false; log(`🤖 ${p.name} utilise sa carte 'Sortie de Prison'.`); }
+      else if(p.money>=250){ p.money-=50; p.inJailWaiting=false; log(`🤖 ${p.name} paie 50€ et sort de prison.`); pay(null,null,0); }
+      else{ log(`🤖 ${p.name} purge 1 tour.`); p.inJailWaiting=false; renderAll(); saveGame(); return endTurn(true); }
+    } else {
+      log(`⛓️ ${p.name} est en prison : payer 50€, utiliser la carte ou purger 1 tour.`);
+    }
+  }
+  renderAll(); saveGame(); maybeBotTurn();
+}
+
+function buy(){
+  const p=players[current]; const t=BOARD[p.pos];
+  if(isBuyable(t) && t.owner==null && p.money>=t.price){ p.money-=t.price; t.owner=current; log(`✅ <strong>${p.name}</strong> achète <strong>${t.name}</strong> pour ${t.price}€.`); renderAll(); saveGame(); afterResolve(lastDice[0]===lastDice[1]); }
+  else log(`❌ Achat impossible.`);
+}
+
+function passBuy(){ afterResolve(lastDice[0]===lastDice[1]); }
+
+function ownsAnyFullSet(pid){ return Object.keys(GROUPS).some(g=>{ const tiles=groupTiles(g); return tiles.length && tiles.every(t=>t.owner===pid); }); }
+function hasAnyBuilding(pid){ return BOARD.some(t=>t.type===T.PROP && t.owner===pid && (t.houses>0 || t.hotel)); }
+
+function groupHasBuildings(group){ return groupTiles(group).some(t=>t.houses>0 || t.hotel); }
+function groupAnyMortgaged(group){ return groupTiles(group).some(t=>t.mortgaged); }
+
+function canBuildOn(tile, pid){
+  if(tile.type!==T.PROP || tile.owner!==pid) return false;
+  const tiles=groupTiles(tile.group);
+  if(!tiles.every(t=>t.owner===pid)) return false;
+  if(tile.hotel) return false;
+  if(groupAnyMortgaged(tile.group)) return false;
+  const counts=tiles.map(t=>t.hotel?5:(t.houses||0)); const min=Math.min(...counts); const here=tile.houses||0;
+  if(here>min) return false;
+  const cost=GROUPS[tile.group].houseCost; return players[pid].money>=cost;
+}
+
+function canSellOn(tile, pid){
+  if(tile.type!==T.PROP || tile.owner!==pid) return false;
+  if(tile.houses>0 || tile.hotel){ const tiles=groupTiles(tile.group); const counts=tiles.map(t=>t.hotel?5:(t.houses||0)); const max=Math.max(...counts); const here=tile.hotel?5:(tile.houses||0); return here>=max; }
+  return false;
+}
+
+function mortgageValue(t){ return Math.floor(t.price/2); }
+function canMortgage(t, pid){
+  if(t.owner!==pid || t.mortgaged) return false;
+  if(t.type===T.PROP){ if(groupHasBuildings(t.group)) return false; }
+  return true;
+}
+function canUnmortgage(t, pid){
+  if(t.owner!==pid || !t.mortgaged) return false;
+  const cost = Math.ceil(mortgageValue(t)*1.1);
+  return players[pid].money >= cost;
+}
+function doMortgage(tIndex){
+  const pid=current; const t=BOARD[tIndex]; if(!canMortgage(t,pid)) return;
+  const val=mortgageValue(t); players[pid].money += val; t.mortgaged=true;
+  log(`🏦 ${players[pid].name} hypothèque <strong>${t.name}</strong> (+${val}€).`);
+  renderAll(); saveGame();
+}
+function doUnmortgage(tIndex){
+  const pid=current; const t=BOARD[tIndex]; const cost=Math.ceil(mortgageValue(t)*1.1);
+  if(!canUnmortgage(t,pid)) return;
+  players[pid].money -= cost; t.mortgaged=false;
+  log(`🏦 ${players[pid].name} lève l'hypothèque de <strong>${t.name}</strong> (−${cost}€).`);
+  renderAll(); saveGame();
+}
+
+function renderManager(){
+  managerEl.innerHTML="";
+  const pid=current;
+  const owned = BOARD.map((t,i)=>({...t,index:i})).filter(t=>t.owner===pid);
+  if(!owned.length){ const p=document.createElement('p'); p.className='small'; p.textContent="Aucun bien."; managerEl.appendChild(p); return; }
+  owned.forEach(t=>{
+    const row=document.createElement('div'); row.className='prop-row';
+    const color=document.createElement('div'); color.className='band '+(t.group?GROUPS[t.group].color:(t.type===T.STATION?'station':'utility')); row.appendChild(color);
+    const nm=document.createElement('div'); nm.textContent=t.name + (t.mortgaged?" [HYP]":"") + (t.type===T.PROP?(t.hotel?" (Hôtel)":(t.houses?` (${t.houses} m.)`:"")):"");
+    row.appendChild(nm);
+    const cost = t.group? GROUPS[t.group].houseCost : 0;
+    const bPlus = document.createElement('button'); bPlus.className='pill-btn'; bPlus.textContent = t.group? `+ ${cost}€` : '—'; bPlus.disabled = !(t.type===T.PROP && canBuildOn(t, pid));
+    bPlus.addEventListener('click', ()=>{ if(t.type===T.PROP && canBuildOn(t,pid)){ if((t.houses||0)===4) t.hotel=true; else t.houses=(t.houses||0)+1; players[pid].money -= cost; log(`🏗️ ${players[pid].name} construit sur <strong>${t.name}</strong>.`); renderAll(); saveGame(); }});
+    const bMinus = document.createElement('button'); bMinus.className='pill-btn'; bMinus.textContent = t.group? `- +${Math.floor(cost/2)}€` : '—';
+    bMinus.disabled = !(t.type===T.PROP && canSellOn(t, pid));
+    bMinus.addEventListener('click', ()=>{ if(t.type===T.PROP && canSellOn(t,pid)){ const price=Math.floor(cost/2); if(t.hotel){ t.hotel=false; t.houses=4; } else { t.houses=(t.houses||0)-1; } players[pid].money += price; log(`💸 ${players[pid].name} vend une construction sur <strong>${t.name}</strong>.`); renderAll(); saveGame(); }});
+    const bMort = document.createElement('button'); bMort.className='pill-btn'; bMort.textContent='Hypothéquer'; bMort.disabled = !canMortgage(t, pid);
+    bMort.addEventListener('click', ()=>{ doMortgage(t.index); });
+    const bUnmort = document.createElement('button'); bUnmort.className='pill-btn'; bUnmort.textContent=`Lever (−${Math.ceil(mortgageValue(t)*1.1)}€)`; bUnmort.disabled = !canUnmortgage(t, pid);
+    bUnmort.addEventListener('click', ()=>{ doUnmortgage(t.index); });
+    row.appendChild(bPlus); row.appendChild(bMinus); row.appendChild(bMort); row.appendChild(bUnmort);
+    const info = document.createElement('div'); info.className='small'; info.textContent = `Loyer actuel: ${calcRent(t, t.owner, (lastDice[0]+lastDice[1])||2)}€`;
+    row.appendChild(info);
+    managerEl.appendChild(row);
+  });
+}
+
+// ----- Bot -----
+function botBuyDecision(p,t,isDouble){
+  const buffer = 150;
+  if(p.money >= (t.price + buffer)){
+    t.owner = players.indexOf(p);
+    p.money -= t.price;
+    log(`🤖 ${p.name} achète <strong>${t.name}</strong> pour ${t.price}€.`);
+  }else{
+    log(`🤖 ${p.name} passe l'achat de <strong>${t.name}</strong>.`);
+  }
+  p.isResolving=false; renderAll(); saveGame(); afterResolve(isDouble);
+}
+
+function maybeBotTurn(){
+  const p=players[current];
+  if(!p.isBot){ updateButtons(); return; }
+  setTimeout(()=>{
+    if(p.inJailWaiting){
+      if(p.cards.GOJF){ p.cards.GOJF=false; p.inJailWaiting=false; log(`🤖 ${p.name} utilise sa carte.`); }
+      else if(p.money>=250){ p.money-=50; p.inJailWaiting=false; log(`🤖 ${p.name} paie 50€ et sort.`); saveGame(); }
+      else{ log(`🤖 ${p.name} purge 1 tour.`); p.inJailWaiting=false; renderAll(); saveGame(); return endTurn(true); }
+    }
+    const valid = BOARD.map((t,i)=>({...t,index:i})).filter(t=>t.type===T.PROP && canBuildOn(t, players.indexOf(p)));
+    if(valid.length && p.money>(GROUPS[valid[0].group].houseCost+200)){
+      const t=valid[0]; const cost=GROUPS[t.group].houseCost;
+      if((t.houses||0)===4) t.hotel=true; else t.houses=(t.houses||0)+1;
+      p.money-=cost; log(`🤖 ${p.name} construit sur ${t.name}.`); renderAll(); saveGame();
+    }
+    setTimeout(()=>{ roll(); }, 450);
+  }, 600);
+}
+
+// ----- Buttons -----
+startBtn.addEventListener('click', ()=>{ startBtn.disabled=true; startGame(); updateButtons(); });
+resumeBtn.addEventListener('click', ()=>{ loadGame(); });
+newBtn.addEventListener('click', ()=>{ localStorage.removeItem(SAVE_KEY); location.reload(); });
+rollBtn.addEventListener('click', roll);
+buyBtn.addEventListener('click', buy);
+passBtn.addEventListener('click', passBuy);
+endBtn.addEventListener('click', ()=>{ endTurn(); });
+buildBtn.addEventListener('click', ()=>{ /* manager handles per-tile */ });
+sellBtn.addEventListener('click', ()=>{ /* manager handles per-tile */ });
+useJailBtn.addEventListener('click', ()=>{ const p=players[current]; if(p.cards.GOJF && p.inJailWaiting){ p.cards.GOJF=false; p.inJailWaiting=false; log(`🎟️ ${p.name} utilise sa carte.`); renderAll(); saveGame(); } updateButtons(); });
+payJailBtn.addEventListener('click', ()=>{ const p=players[current]; if(p.money>=50 && p.inJailWaiting){ p.money-=50; p.inJailWaiting=false; log(`💶 ${p.name} paie 50€ et sort.`); renderAll(); saveGame(); } updateButtons(); });
+
+// ----- Autosave -----
+function serializeState(){
+  return JSON.stringify({
+    BOARD: BOARD.map(t=>({type:t.type, name:t.name, price:t.price, group:t.group, rents:t.rents, owner:t.owner??null, houses:t.houses||0, hotel:!!t.hotel, mortgaged:!!t.mortgaged, amount:t.amount})),
+    players, current, lastDice, JACKPOT, CHANCE, CC, gameStarted, turnDoubles
+  });
+}
+function saveGame(){ try{ localStorage.setItem(SAVE_KEY, serializeState()); }catch(e){} }
+function loadGame(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY); if(!raw){ resumeBtn.style.display='none'; return; }
+    const S = JSON.parse(raw);
+    for(let i=0;i<BOARD.length;i++){ const s=S.BOARD[i]; BOARD[i].owner=s.owner; BOARD[i].houses=s.houses; BOARD[i].hotel=s.hotel; BOARD[i].mortgaged=s.mortgaged; }
+    players = S.players; current=S.current; lastDice=S.lastDice; JACKPOT=S.JACKPOT; CHANCE=S.CHANCE; CC=S.CC; gameStarted=S.gameStarted; turnDoubles=S.turnDoubles||0;
+    logEl.innerHTML=""; log("🔄 Partie reprise.");
+    renderAll(); updateButtons();
+  }catch(e){ console.warn(e); }
+}
+
+// PWA SW
+if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
+
+// Init
+(function init(){
+  const preview=[
+    {name:"—", color:"#5aa2ff", money:0, pos:0, isBot:false, alive:true, cards:{}},
+    {name:"—", color:"#2ec27e", money:0, pos:0, isBot:true, alive:true, cards:{}},
+    {name:"—", color:"#ffb347", money:0, pos:0, isBot:true, alive:true, cards:{}}
+  ];
+  players=preview; renderBoard(); players=[]; renderPlayers(); updJackpot();
+  if(localStorage.getItem(SAVE_KEY)) resumeBtn.style.display='inline-block';
+})();
+</script>
+</body>
+</html>
